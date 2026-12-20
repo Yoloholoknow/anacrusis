@@ -1,0 +1,18 @@
+[
+  {
+    "id": "d1",
+    "name": "Anacrusis",
+    "kind": "computer",
+    "isActive": true,
+    "isThisDevice": true,
+    "volumePercent": 80
+  },
+  {
+    "id": "d2",
+    "name": "Kitchen",
+    "kind": "speaker",
+    "isActive": false,
+    "isThisDevice": false,
+    "volumePercent": null
+  }
+]

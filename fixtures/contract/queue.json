@@ -1,0 +1,44 @@
+{
+  "current": {
+    "uri": "spotify:track:t1",
+    "title": "Harbour Lights",
+    "artists": [
+      {
+        "uri": "spotify:artist:a1",
+        "name": "Paper Lanterns"
+      }
+    ],
+    "album": {
+      "uri": "spotify:album:b1",
+      "name": "Night Ferry"
+    },
+    "durationMs": 214000,
+    "coverUrl": "https://i.scdn.co/image/abc",
+    "explicit": false,
+    "playable": true,
+    "liked": true,
+    "addedAt": "2026-01-02T03:04:05Z"
+  },
+  "items": [
+    {
+      "uri": "spotify:track:t2",
+      "title": "Slow Tide",
+      "artists": [
+        {
+          "uri": "spotify:artist:a1",
+          "name": "Paper Lanterns"
+        }
+      ],
+      "album": {
+        "uri": "spotify:album:b1",
+        "name": "Night Ferry"
+      },
+      "durationMs": 214000,
+      "coverUrl": null,
+      "explicit": true,
+      "playable": true,
+      "liked": null,
+      "addedAt": null
+    }
+  ]
+}

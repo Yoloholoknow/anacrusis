@@ -1,0 +1,340 @@
+/* Shared tokens. 8px spacing grid (4 for hairline gaps), one accent. */
+:root {
+  --bg: #0e0f13;
+  --surface: #15171d;
+  --surface-raised: #1d2029;
+  --hover: rgb(255 255 255 / 0.06);
+  --selected: rgb(255 255 255 / 0.1);
+  --border: rgb(255 255 255 / 0.08);
+  --text: #f2f3f7;
+  --text-dim: #a3a8b7;
+  --text-faint: #848a9e;
+  --accent: #8b9cff;
+  --accent-soft: rgb(139 156 255 / 0.16);
+  --danger: #ff8a8a;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --radius-1: 4px;
+  --radius-2: 8px;
+  --radius-3: 16px;
+
+  --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --text-s: 12px;
+  --text-m: 14px;
+  --text-l: 20px;
+  --text-xl: 32px;
+
+  /* Window chrome: macOS traffic lights sit top-left over the content. */
+  --titlebar-height: 40px;
+  --sidebar-width: 240px;
+  --panel-width: 320px;
+  --playerbar-height: 88px;
+  --topbar-height: 56px;
+  --gutter: var(--space-4);
+  --hover-soft: rgb(255 255 255 / 0.025);
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 120ms;
+  --medium: 260ms;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-m) / 1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Motion. Things arrive softly; nothing waits for an animation to be usable. */
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes enter-pop {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* The same as enter-fade under another name: switching between the two
+   animations is what replays one when only a class changes. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+
+button {
+  transition: background-color var(--fast), color var(--fast), opacity var(--fast), filter var(--fast), scale var(--fast) var(--ease);
+}
+
+:where(.pill, .icon, .play-fab, .main-play, .chip):active:not(:disabled) {
+  scale: 0.95;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 999px) {
+  :root {
+    --sidebar-width: 200px;
+    --gutter: var(--space-3);
+  }
+}
+
+/* Shared controls */
+button {
+  cursor: default;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: var(--text-l);
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+input::placeholder {
+  color: var(--text-faint);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-dim);
+}
+
+.icon:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.icon.on {
+  color: var(--accent);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--hover);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill:hover:not(:disabled) {
+  background: var(--selected);
+}
+
+.pill.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: #0c0e1a;
+}
+
+.pill.destructive {
+  border-color: transparent;
+  background: var(--danger);
+  color: #220a0c;
+}
+
+.pill.primary:hover:not(:disabled),
+.pill.destructive:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.play-fab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0c0e1a;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 0.35);
+}
+
+.play-fab.big {
+  width: 56px;
+  height: 56px;
+}
+
+.play-fab:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.text-button:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 240px;
+  max-width: 40cqw;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.25);
+  color: var(--text-dim);
+}
+
+.filter:focus-within {
+  border-color: var(--accent);
+}
+
+.filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: eq 900ms ease-in-out infinite alternate;
+}
+
+.eq i:nth-child(2) {
+  animation-duration: 640ms;
+}
+
+.eq i:nth-child(3) {
+  animation-delay: -500ms;
+}
+
+.eq.still i {
+  animation-play-state: paused;
+}
+
+@keyframes eq {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.page-title h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.page-title > span {
+  color: var(--text-dim);
+}
+
+.page-title .filter,
+.page-title > .pill {
+  margin-left: auto;
+}

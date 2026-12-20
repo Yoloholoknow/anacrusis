@@ -1,0 +1,40 @@
+{
+  "track": {
+    "uri": "spotify:track:t1",
+    "title": "Harbour Lights",
+    "artists": [
+      {
+        "uri": "spotify:artist:a1",
+        "name": "Paper Lanterns"
+      }
+    ],
+    "album": {
+      "uri": "spotify:album:b1",
+      "name": "Night Ferry"
+    },
+    "durationMs": 214000,
+    "coverUrl": "https://i.scdn.co/image/abc",
+    "explicit": false,
+    "playable": true,
+    "liked": true,
+    "addedAt": "2026-01-02T03:04:05Z"
+  },
+  "contextUri": "spotify:playlist:p1",
+  "position": {
+    "positionMs": 12500,
+    "playing": true,
+    "sentAtMs": 1797724800000
+  },
+  "loading": false,
+  "volume": 80,
+  "shuffle": "smart",
+  "repeat": "context",
+  "device": {
+    "id": "d1",
+    "name": "Anacrusis",
+    "kind": "computer",
+    "isActive": true,
+    "isThisDevice": true,
+    "volumePercent": 80
+  }
+}

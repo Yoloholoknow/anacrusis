@@ -1,0 +1,16 @@
+{
+  "libraryChanged": [
+    {
+      "kind": "liked",
+      "uri": null
+    },
+    {
+      "kind": "playlist",
+      "uri": "spotify:playlist:p1"
+    }
+  ],
+  "error": {
+    "code": "rateLimited",
+    "message": "Spotify asked to slow down"
+  }
+}

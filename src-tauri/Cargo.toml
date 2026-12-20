@@ -1,0 +1,34 @@
+[package]
+name = "anacrusis"
+version = "0.1.0"
+edition = "2024"
+description = "Anacrusis: a small Spotify desktop client"
+license = "MIT OR Apache-2.0"
+rust-version = "1.88"
+
+[lib]
+name = "anacrusis_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anacrusis-core = { path = "../crates/core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-window-state = "2"
+chrono = "0.4"
+http = "1"
+env_logger = "0.11"
+librespot-connect = "0.8.0"
+librespot-core = "0.8.0"
+librespot-metadata = "0.8.0"
+librespot-playback = "0.8.0"
+librespot-protocol = "0.8.0"
+protobuf = "3.7"
+log = "0.4"
+rspotify = "0.16.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+toml = "1"
+ureq = { version = "2", features = ["json"] }

@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "src-tauri"]
+
+# Dependency patches; see docs/VENDORING.md for the why and for how to re-apply
+# the vendored changes on a librespot upgrade.
+#
+# `cargo add` / `cargo remove` do not reliably preserve this section: re-add it
+# if it goes missing after editing dependencies.
+[patch.crates-io]
+vergen-gitcl = { git = "https://github.com/rustyhorde/vergen", tag = "vergen_gitcl_1.0.3" }
+librespot-core = { path = "vendor/librespot-core" }
+librespot-connect = { path = "vendor/librespot-connect" }
+librespot-playback = { path = "vendor/librespot-playback" }
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1

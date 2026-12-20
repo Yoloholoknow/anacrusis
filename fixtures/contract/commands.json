@@ -1,0 +1,145 @@
+{
+  "getSnapshot": [],
+  "getAuthStatus": [],
+  "signIn": [],
+  "signOut": [],
+  "play": [
+    "request"
+  ],
+  "pause": [],
+  "resume": [],
+  "next": [],
+  "previous": [],
+  "seek": [
+    "positionMs"
+  ],
+  "setVolume": [
+    "percent"
+  ],
+  "setShuffle": [
+    "mode"
+  ],
+  "setRepeat": [
+    "mode"
+  ],
+  "getHome": [],
+  "getLikedTracks": [
+    "offset",
+    "limit"
+  ],
+  "getSavedAlbums": [
+    "offset",
+    "limit"
+  ],
+  "getFollowedArtists": [
+    "offset",
+    "limit"
+  ],
+  "getPlaylists": [
+    "offset",
+    "limit"
+  ],
+  "getMixes": [],
+  "getPlaylist": [
+    "uri"
+  ],
+  "getPlaylistTracks": [
+    "uri",
+    "offset",
+    "limit"
+  ],
+  "getAlbum": [
+    "uri"
+  ],
+  "getArtist": [
+    "uri"
+  ],
+  "createPlaylist": [
+    "name"
+  ],
+  "renamePlaylist": [
+    "uri",
+    "name"
+  ],
+  "deletePlaylist": [
+    "uri"
+  ],
+  "addToPlaylist": [
+    "uri",
+    "trackUris"
+  ],
+  "removeFromPlaylist": [
+    "uri",
+    "trackUris"
+  ],
+  "reorderPlaylist": [
+    "uri",
+    "from",
+    "to"
+  ],
+  "setLiked": [
+    "uri",
+    "liked"
+  ],
+  "setAlbumSaved": [
+    "uri",
+    "saved"
+  ],
+  "setArtistFollowed": [
+    "uri",
+    "followed"
+  ],
+  "setPlaylistFollowed": [
+    "uri",
+    "followed"
+  ],
+  "setPinned": [
+    "kind",
+    "uri",
+    "pinned"
+  ],
+  "search": [
+    "query"
+  ],
+  "getQueue": [],
+  "addToQueue": [
+    "uri"
+  ],
+  "skipToQueueIndex": [
+    "index"
+  ],
+  "getDevices": [],
+  "transferPlayback": [
+    "deviceId"
+  ],
+  "getLyrics": [],
+  "reloadLyrics": [],
+  "setLyricsOffset": [
+    "uri",
+    "offsetMs"
+  ],
+  "getCanvas": [
+    "uri"
+  ],
+  "getBackup": [],
+  "installBackup": [],
+  "setBackupKey": [
+    "key"
+  ],
+  "startBackup": [],
+  "removeBackup": [],
+  "getSettings": [],
+  "setClientId": [
+    "id"
+  ],
+  "setSpicyKey": [
+    "key"
+  ],
+  "openLink": [
+    "url"
+  ],
+  "showConfig": [],
+  "updateSettings": [
+    "patch"
+  ]
+}

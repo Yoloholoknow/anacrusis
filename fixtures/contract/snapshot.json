@@ -1,0 +1,162 @@
+{
+  "auth": {
+    "state": "signedIn",
+    "hasClientId": true,
+    "userName": "sam",
+    "configPath": "/Users/sam/Library/Application Support/anacrusis/config.toml",
+    "message": null
+  },
+  "connection": {
+    "state": "online",
+    "message": null
+  },
+  "playback": {
+    "track": {
+      "uri": "spotify:track:t1",
+      "title": "Harbour Lights",
+      "artists": [
+        {
+          "uri": "spotify:artist:a1",
+          "name": "Paper Lanterns"
+        }
+      ],
+      "album": {
+        "uri": "spotify:album:b1",
+        "name": "Night Ferry"
+      },
+      "durationMs": 214000,
+      "coverUrl": "https://i.scdn.co/image/abc",
+      "explicit": false,
+      "playable": true,
+      "liked": true,
+      "addedAt": "2026-01-02T03:04:05Z"
+    },
+    "contextUri": "spotify:playlist:p1",
+    "position": {
+      "positionMs": 12500,
+      "playing": true,
+      "sentAtMs": 1797724800000
+    },
+    "loading": false,
+    "volume": 80,
+    "shuffle": "smart",
+    "repeat": "context",
+    "device": {
+      "id": "d1",
+      "name": "Anacrusis",
+      "kind": "computer",
+      "isActive": true,
+      "isThisDevice": true,
+      "volumePercent": 80
+    }
+  },
+  "queue": {
+    "current": {
+      "uri": "spotify:track:t1",
+      "title": "Harbour Lights",
+      "artists": [
+        {
+          "uri": "spotify:artist:a1",
+          "name": "Paper Lanterns"
+        }
+      ],
+      "album": {
+        "uri": "spotify:album:b1",
+        "name": "Night Ferry"
+      },
+      "durationMs": 214000,
+      "coverUrl": "https://i.scdn.co/image/abc",
+      "explicit": false,
+      "playable": true,
+      "liked": true,
+      "addedAt": "2026-01-02T03:04:05Z"
+    },
+    "items": [
+      {
+        "uri": "spotify:track:t2",
+        "title": "Slow Tide",
+        "artists": [
+          {
+            "uri": "spotify:artist:a1",
+            "name": "Paper Lanterns"
+          }
+        ],
+        "album": {
+          "uri": "spotify:album:b1",
+          "name": "Night Ferry"
+        },
+        "durationMs": 214000,
+        "coverUrl": null,
+        "explicit": true,
+        "playable": true,
+        "liked": null,
+        "addedAt": null
+      }
+    ]
+  },
+  "lyrics": {
+    "trackUri": "spotify:track:t1",
+    "offsetMs": 0,
+    "romanizable": true,
+    "lyrics": {
+      "kind": "synced",
+      "wordSynced": true,
+      "source": "spicy",
+      "credit": "Synced by someone",
+      "lines": [
+        {
+          "start": 12.0,
+          "end": 15.5,
+          "text": "Low tide",
+          "words": [
+            {
+              "text": "Low ",
+              "start": 12.0,
+              "end": 12.4
+            },
+            {
+              "text": "tide",
+              "start": 12.4,
+              "end": 13.1
+            }
+          ],
+          "romanized": {
+            "text": "hikishio",
+            "words": [
+              {
+                "text": "hikishio",
+                "start": 12.0,
+                "end": 13.1
+              }
+            ]
+          }
+        },
+        {
+          "start": 16.0,
+          "end": null,
+          "text": "plain line",
+          "words": [],
+          "romanized": null
+        }
+      ]
+    }
+  },
+  "settings": {
+    "volume": 80,
+    "lastView": {
+      "view": "playlist",
+      "uri": "spotify:playlist:p1"
+    },
+    "romanize": false,
+    "lyricsOffsets": {
+      "spotify:track:t1": -250
+    },
+    "pinnedPlaylists": [
+      "spotify:playlist:p1"
+    ],
+    "pinnedTracks": [],
+    "levelling": false,
+    "clientId": "0123456789abcdef0123456789abcdef",
+    "hasSpicyKey": true
+  }
+}

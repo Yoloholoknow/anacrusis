@@ -1,0 +1,83 @@
+{
+  "recentlyPlayed": [
+    {
+      "uri": "spotify:track:t1",
+      "title": "Harbour Lights",
+      "artists": [
+        {
+          "uri": "spotify:artist:a1",
+          "name": "Paper Lanterns"
+        }
+      ],
+      "album": {
+        "uri": "spotify:album:b1",
+        "name": "Night Ferry"
+      },
+      "durationMs": 214000,
+      "coverUrl": "https://i.scdn.co/image/abc",
+      "explicit": false,
+      "playable": true,
+      "liked": true,
+      "addedAt": "2026-01-02T03:04:05Z"
+    }
+  ],
+  "topTracks": [
+    {
+      "uri": "spotify:track:t2",
+      "title": "Slow Tide",
+      "artists": [
+        {
+          "uri": "spotify:artist:a1",
+          "name": "Paper Lanterns"
+        }
+      ],
+      "album": {
+        "uri": "spotify:album:b1",
+        "name": "Night Ferry"
+      },
+      "durationMs": 214000,
+      "coverUrl": null,
+      "explicit": true,
+      "playable": true,
+      "liked": null,
+      "addedAt": null
+    }
+  ],
+  "topArtists": [
+    {
+      "uri": "spotify:artist:a1",
+      "name": "Paper Lanterns",
+      "coverUrl": "https://i.scdn.co/image/def",
+      "followed": null
+    }
+  ],
+  "playlists": [
+    {
+      "uri": "spotify:playlist:p1",
+      "name": "Late Drive",
+      "description": "Roads",
+      "owner": "sam",
+      "trackCount": 2,
+      "coverUrl": null,
+      "editable": true,
+      "followed": true,
+      "pinned": false
+    }
+  ],
+  "albums": [
+    {
+      "uri": "spotify:album:b1",
+      "name": "Night Ferry",
+      "artists": [
+        {
+          "uri": "spotify:artist:a1",
+          "name": "Paper Lanterns"
+        }
+      ],
+      "coverUrl": null,
+      "year": 2025,
+      "trackCount": 10,
+      "saved": true
+    }
+  ]
+}

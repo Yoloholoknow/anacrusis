@@ -1,0 +1,102 @@
+[
+  {
+    "trackUri": "spotify:track:t1",
+    "offsetMs": 0,
+    "romanizable": true,
+    "lyrics": {
+      "kind": "synced",
+      "wordSynced": true,
+      "source": "spicy",
+      "credit": "Synced by someone",
+      "lines": [
+        {
+          "start": 12.0,
+          "end": 15.5,
+          "text": "Low tide",
+          "words": [
+            {
+              "text": "Low ",
+              "start": 12.0,
+              "end": 12.4
+            },
+            {
+              "text": "tide",
+              "start": 12.4,
+              "end": 13.1
+            }
+          ],
+          "romanized": {
+            "text": "hikishio",
+            "words": [
+              {
+                "text": "hikishio",
+                "start": 12.0,
+                "end": 13.1
+              }
+            ]
+          }
+        },
+        {
+          "start": 16.0,
+          "end": null,
+          "text": "plain line",
+          "words": [],
+          "romanized": null
+        }
+      ]
+    }
+  },
+  {
+    "trackUri": "spotify:track:t1",
+    "offsetMs": 0,
+    "romanizable": true,
+    "lyrics": {
+      "kind": "plain",
+      "source": "lrclib",
+      "credit": null,
+      "text": "one\ntwo",
+      "romanized": null
+    }
+  },
+  {
+    "trackUri": "spotify:track:t1",
+    "offsetMs": 0,
+    "romanizable": true,
+    "lyrics": {
+      "kind": "loading"
+    }
+  },
+  {
+    "trackUri": "spotify:track:t1",
+    "offsetMs": 0,
+    "romanizable": true,
+    "lyrics": {
+      "kind": "instrumental"
+    }
+  },
+  {
+    "trackUri": "spotify:track:t1",
+    "offsetMs": 0,
+    "romanizable": true,
+    "lyrics": {
+      "kind": "notFound"
+    }
+  },
+  {
+    "trackUri": "spotify:track:t1",
+    "offsetMs": 0,
+    "romanizable": true,
+    "lyrics": {
+      "kind": "error",
+      "message": "no network"
+    }
+  },
+  {
+    "trackUri": null,
+    "offsetMs": 0,
+    "romanizable": false,
+    "lyrics": {
+      "kind": "none"
+    }
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "contextUri": "spotify:album:b1",
+    "uris": null,
+    "offsetUri": "spotify:track:t1",
+    "offsetIndex": null,
+    "positionMs": 0
+  },
+  {
+    "contextUri": null,
+    "uris": [
+      "spotify:track:t1"
+    ],
+    "offsetUri": null,
+    "offsetIndex": 0,
+    "positionMs": null
+  }
+]
