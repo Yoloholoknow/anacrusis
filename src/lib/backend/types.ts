@@ -192,13 +192,15 @@ export interface Settings {
   pinnedPlaylists: Uri[];
   pinnedTracks: Uri[];
   levelling: boolean;
+  /** Play through the lossless player whenever it is set up and paired. */
+  lossless: boolean;
   /** Public, unlike the keys, which are never sent to the UI. */
   clientId: string | null;
   hasSpicyKey: boolean;
 }
 
 /** Omitted or null fields are left unchanged. */
-export type SettingsPatch = Partial<Pick<Settings, 'volume' | 'lastView' | 'romanize' | 'levelling'>>;
+export type SettingsPatch = Partial<Pick<Settings, 'volume' | 'lastView' | 'romanize' | 'levelling' | 'lossless'>>;
 
 export interface Snapshot {
   auth: AuthStatus;
@@ -213,7 +215,7 @@ export interface Snapshot {
 export interface Canvas { url: string; video: boolean }
 
 /** The backup player (Spotify Soloist); `message` says why it is not up. */
-export interface BackupStatus { installed: boolean; hasKey: boolean; running: boolean; message: string | null }
+export interface BackupStatus { installed: boolean; hasKey: boolean; running: boolean; paired: boolean; message: string | null }
 
 export interface LibraryChange { kind: 'liked' | 'playlists' | 'albums' | 'artists' | 'playlist'; uri: Uri | null }
 
@@ -319,6 +321,8 @@ export interface Backend {
   /** Puts the app window in or out of full screen. */
   setFullscreen(full: boolean): Promise<void>;
   isFullscreen(): Promise<boolean>;
+  /** Give the window keyboard focus again, as macOS drops it across full screen changes. */
+  focusWindow(): Promise<void>;
 
   getSettings(): Promise<Settings>;
   /** Saved to config.toml. Changing it signs out. */

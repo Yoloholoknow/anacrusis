@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { app, navigate } from '../app.svelte';
-  import { actionable, addToQueue, isLiked, openMenu, openMenuAt, removeFromPlaylist, reorder, toggleLike, trackMenu } from '../actions';
+  import { actionable, addToQueue, choosePlaylist, isLiked, openMenu, openMenuAt, removeFromPlaylist, reorder, toggleLike, trackMenu } from '../actions';
   import type { Playlist, Track, Uri } from '../backend/types';
   import { clock, names } from '../format';
   import Cover from './Cover.svelte';
@@ -93,6 +93,20 @@
     else if (top + ROW > box.bottom) scroller.scrollTop += top + ROW - box.bottom;
   }
 
+  /** spot-tui's keys for the selected song: A, Q, ⇧L, V and ⇧V. */
+  function rowKey(event: KeyboardEvent, track: Track): boolean {
+    const key = event.key.toLowerCase();
+    if (key === 'a') choosePlaylist(track, document.getElementById(optionId(selected)) ?? body);
+    else if (key === 'q' && !event.shiftKey && app.route.view !== 'queue') void addToQueue(track);
+    else if (key === 'l' && event.shiftKey) void toggleLike(track);
+    else if (key === 'v') {
+      const uri = event.shiftKey ? track.artists[0]?.uri : track.album.uri;
+      if (!uri) return false;
+      navigate(event.shiftKey ? 'artist' : 'album', uri);
+    } else return false;
+    return true;
+  }
+
   function keys(event: KeyboardEvent) {
     // Buttons inside a row keep their own keys.
     if ((event.target as Element).closest('button') || !length) return;
@@ -115,6 +129,8 @@
       openMenuAt(document.getElementById(optionId(selected)) ?? body!, menu(index));
     } else if (track && playlist?.editable && (event.key === 'Delete' || event.key === 'Backspace')) {
       void removeFromPlaylist(playlist, track);
+    } else if (track && actionable(track.uri) && !event.metaKey && !event.ctrlKey && !event.altKey && rowKey(event, track)) {
+      // Handled by the song actions below.
     } else return;
     event.preventDefault();
     event.stopPropagation();

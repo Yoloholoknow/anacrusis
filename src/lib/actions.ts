@@ -152,18 +152,26 @@ export function openMenuAt(element: Element, items: MenuItem[]): void {
 /** Local files, ads and unreadable rows have nothing to like, add or remove. */
 export const actionable = (uri: Uri): boolean => uri !== '' && uri !== 'spotify:unknown' && !uri.startsWith('spotify:local:');
 
+/** The playlists a song can go into: new, then each of your own. */
+export const playlistChoices = (track: Track): MenuItem[] => [
+  { label: 'New playlist…', icon: 'plus', run: () => void createPlaylist([track]) },
+  ...(app.playlists ?? []).filter((p) => p.editable).map((p) => ({ label: p.name, icon: 'list', run: () => void addToPlaylist(p, [track]) })),
+];
+
+/** The playlist picker, under `anchor` or else near the top middle of the window. */
+export function choosePlaylist(track: Track, anchor?: Element | null): void {
+  if (!actionable(track.uri)) return;
+  if (anchor) openMenuAt(anchor, playlistChoices(track));
+  else openMenu({ clientX: window.innerWidth / 2 - 100, clientY: window.innerHeight / 4 }, playlistChoices(track));
+}
+
 export function trackMenu(track: Track, play: () => void, playlist: Playlist | null = null): MenuItem[] {
   if (!actionable(track.uri)) return [];
   const liked = isLiked(track);
   const items: MenuItem[] = [
     { label: 'Play', icon: 'play', run: play, disabled: !track.playable },
     { label: 'Add to queue', icon: 'queue', run: () => void addToQueue(track), disabled: !track.playable },
-    {
-      label: 'Add to playlist', icon: 'plus', submenu: () => [
-        { label: 'New playlist…', icon: 'plus', run: () => void createPlaylist([track]) },
-        ...(app.playlists ?? []).filter((p) => p.editable).map((p) => ({ label: p.name, icon: 'list', run: () => void addToPlaylist(p, [track]) })),
-      ],
-    },
+    { label: 'Add to playlist', icon: 'plus', submenu: () => playlistChoices(track) },
     { label: liked ? 'Remove from Liked Songs' : 'Add to Liked Songs', icon: liked ? 'heart-fill' : 'heart', run: () => void toggleLike(track) },
   ];
   if (playlist?.editable) {

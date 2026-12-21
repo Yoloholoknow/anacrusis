@@ -18,6 +18,8 @@ pub struct Stored {
     pub mixes: Vec<String>,
     /// Play quiet and loud songs at a similar volume.
     pub levelling: bool,
+    /// Play through Soloist (lossless) whenever it is set up.
+    pub lossless: bool,
 }
 
 impl Default for Stored {
@@ -32,6 +34,7 @@ impl Default for Stored {
             lyrics_offsets: BTreeMap::new(),
             mixes: Vec::new(),
             levelling: false,
+            lossless: true,
         }
     }
 }

@@ -23,20 +23,32 @@ at your own risk. Spotify Premium is required.
 - **Full screen lyrics** over the song's Canvas clip or its cover's colours.
 - **The rest of a player.** Library, playlists, Spotify's mixes, search, queue,
   devices, media keys and keyboard shortcuts.
-- **Audio.** Ogg Vorbis at 320 kbps, with optional volume levelling. Not
-  lossless: librespot cannot play it.
+- **Audio.** Ogg Vorbis at 320 kbps from the built-in player, with optional
+  volume levelling. For lossless, set up Spotify's own Soloist player in
+  Settings and Anacrusis plays through it.
 
 ## Install
 
-There is no download; you build it. You need an Apple Silicon Mac (macOS 14 or
-newer), Xcode Command Line Tools, Rust 1.88+ and Node 22.12+.
+Anacrusis needs an Apple Silicon Mac (macOS 14 or newer).
+
+**From a disk image.** Open `Anacrusis_<version>_aarch64.dmg` and drag Anacrusis
+onto Applications. The app is signed ad hoc, not notarized by Apple, so macOS
+blocks the first launch of a downloaded copy: right-click it, choose Open, then
+Open again. If that is refused, run
+`xattr -dr com.apple.quarantine /Applications/Anacrusis.app` once.
+
+**From source.** You also need Xcode Command Line Tools, Rust 1.88+ and Node 22.12+.
 
 ```sh
 git clone https://github.com/Yoloholoknow/anacrusis.git
 cd anacrusis
 npm ci
 npm run app:install   # builds, signs locally, copies to /Applications
+npm run app:dmg       # or: builds the disk image instead
 ```
+
+The disk image lands in `target/release/bundle/dmg/`. An app you build yourself
+is never quarantined, so it opens without the steps above.
 
 ## First run
 
@@ -48,7 +60,7 @@ in this repository.
 3. Open Anacrusis, paste the app's **Client ID** (not the secret), and sign in.
 
 Everything else is in the [guide](docs/GUIDE.md): shortcuts, configuration, lyric
-sources, audio quality and the optional backup player.
+sources, audio quality and the optional lossless player.
 
 ## Privacy
 

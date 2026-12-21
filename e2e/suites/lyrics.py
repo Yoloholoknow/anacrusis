@@ -187,14 +187,17 @@ def run(app):
     app.shot("full-screen")
     page.keyboard.press("f")
     expect(page.get_by_test_id("sidebar")).to_be_visible()
-    # The window goes back to how it was.
+    # Full screen lyrics fill the app window; the window itself stays as it was.
     expect(full).to_have_attribute("aria-label", "Full screen window")
-    # A window already full screen stays so.
-    full.click()
+    # Shift+F is the window's own full screen, in any view.
+    page.keyboard.press("Shift+F")
     expect(full).to_have_attribute("aria-label", "Exit full screen")
+    expect(page.get_by_test_id("sidebar")).to_be_visible()
     page.keyboard.press("f")
     page.keyboard.press("Escape")
     expect(full).to_have_attribute("aria-label", "Exit full screen")
+    page.keyboard.press("Shift+F")
+    expect(full).to_have_attribute("aria-label", "Full screen window")
     # Going somewhere else leaves full screen lyrics.
     page.keyboard.press("f")
     expect(page.get_by_test_id("player-bar")).to_have_count(0)

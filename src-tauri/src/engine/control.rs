@@ -191,8 +191,19 @@ impl Engine {
             None
         };
         let plan = plan(request, user_id.as_deref())?;
+        log::info!(
+            "play requested: {}",
+            if matches!(target, Target::Local(_)) {
+                "this device is the player"
+            } else {
+                "another device is the player"
+            }
+        );
         if let Some(context) = &context_uri {
             self.remember_mix(context);
+        }
+        if matches!(target, Target::Local(_)) && self.try_lossless(&plan).await {
+            return Ok(());
         }
         match target {
             Target::Local(live) => {
@@ -240,6 +251,24 @@ impl Engine {
     pub async fn resume(self: &Arc<Self>) -> Reply<()> {
         match self.target()? {
             Target::Local(live) => {
+                // With lossless wanted, whatever is loaded here moves to that
+                // player and carries on from the same place.
+                if let Some(device) = self.lossless_device().await {
+                    let body = json!({ "device_ids": [device], "play": true });
+                    match self
+                        .remote_command("PUT", "/me/player", vec![], Some(body))
+                        .await
+                    {
+                        Ok(()) => {
+                            log::info!("resumed on the lossless player");
+                            self.refresh_after_transfer();
+                            return Ok(());
+                        }
+                        Err(e) => {
+                            log::warn!("lossless player refused the hand-over: {}", e.message)
+                        }
+                    }
+                }
                 let (loaded, active, this) = {
                     let model = lock(&self.model);
                     let this = model.this_device.as_ref().map(|d| d.id.clone());
@@ -483,6 +512,10 @@ impl Engine {
             offset_index: None,
             position_ms: 0,
         };
+        self.play_on_device(device, &plan).await
+    }
+
+    async fn play_on_device(self: &Arc<Self>, device: String, plan: &Plan) -> Reply<()> {
         self.remote_command(
             "PUT",
             "/me/player/play",
@@ -494,8 +527,104 @@ impl Engine {
         Ok(())
     }
 
+    /// The lossless player's device id, if it is wanted and up right now. It
+    /// never waits: a player that is not ready must not slow every song down.
+    async fn lossless_device(self: &Arc<Self>) -> Option<String> {
+        if !lock(&self.stored).lossless {
+            return None;
+        }
+        let status = self.backup.status();
+        if !status.installed || !status.has_key {
+            // Never set up: nothing to report.
+            return None;
+        }
+        let why = if !status.running {
+            Some(
+                status
+                    .message
+                    .unwrap_or_else(|| "it is not running".to_string()),
+            )
+        } else {
+            match self.get_devices().await {
+                Err(e) => Some(format!("no device list ({})", e.message)),
+                Ok(devices) => {
+                    let found = devices.iter().find(|d| d.name == backup::DEVICE_NAME);
+                    if let Some(device) = found {
+                        self.lossless_told.store(false, Ordering::SeqCst);
+                        return Some(device.id.clone());
+                    }
+                    Some("it is not paired yet: pick Anacrusis Player once in a Spotify app".into())
+                }
+            }
+        };
+        let why = why?;
+        log::info!("lossless player not used: {why}");
+        if !self.lossless_told.swap(true, Ordering::SeqCst) {
+            self.emit_error(&BackendError::new(
+                ErrorCode::NotFound,
+                format!("Playing in the built-in player (320 kbps): {why}"),
+            ));
+        }
+        None
+    }
+
+    /// Plays on the lossless player. Whatever stops that, the built-in player
+    /// still can: false hands the song back to it.
+    pub(crate) async fn try_lossless(self: &Arc<Self>, plan: &Plan) -> bool {
+        let Some(device) = self.lossless_device().await else {
+            return false;
+        };
+        match self.play_on_device(device, plan).await {
+            Ok(()) => {
+                log::info!("playing on the lossless player");
+                true
+            }
+            Err(e) => {
+                log::warn!("lossless player refused: {}", e.message);
+                self.emit_error(&BackendError::new(
+                    ErrorCode::NotFound,
+                    format!(
+                        "The lossless player would not play it, so the built-in one does: {}",
+                        e.message
+                    ),
+                ));
+                false
+            }
+        }
+    }
+
+    /// Starts Soloist in the background when lossless is wanted and set up.
+    pub(crate) fn start_lossless(self: &Arc<Self>) {
+        if !lock(&self.stored).lossless || !self.backup.ready() {
+            return;
+        }
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let _ = engine
+                .blocking(|engine| {
+                    let volume = lock(&engine.stored).volume;
+                    let log = super::logging::path().with_file_name("soloist.log");
+                    engine.backup.start(volume, &log)
+                })
+                .await;
+            // Soloist prints its remaining days a moment after it starts.
+            tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+            if let Some(warning) = engine.backup.expiry_warning() {
+                log::warn!("{warning}");
+                engine.emit_error(&BackendError::new(ErrorCode::NotFound, warning));
+            }
+        });
+    }
+
     pub async fn backup_status(self: &Arc<Self>) -> Reply<BackupStatus> {
-        self.blocking(|engine| Ok(engine.backup.status())).await
+        let mut status = self.blocking(|engine| Ok(engine.backup.status())).await?;
+        if status.running && self.require_sign_in().is_ok() {
+            status.paired = self
+                .get_devices()
+                .await
+                .is_ok_and(|d| d.iter().any(|d| d.name == backup::DEVICE_NAME));
+        }
+        Ok(status)
     }
 
     pub async fn install_backup(self: &Arc<Self>) -> Reply<BackupStatus> {

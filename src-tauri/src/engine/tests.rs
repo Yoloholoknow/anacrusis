@@ -255,6 +255,7 @@ async fn settings_and_offsets_persist_and_are_announced() {
         }),
         romanize: Some(true),
         levelling: None,
+        lossless: None,
     };
     let settings = rig.engine.update_settings(patch).await.unwrap();
     assert_eq!((settings.volume, settings.romanize), (33, true));
@@ -419,6 +420,67 @@ async fn keys_entered_in_the_app_are_saved_and_never_read_back() {
     assert_eq!(auth.state, AuthState::SignedOut);
     assert!(file().contains(id));
     assert_eq!(rig.engine.settings().client_id.as_deref(), Some(id));
+}
+
+fn with_soloist(path: &str) -> (u16, String) {
+    if path.starts_with("GET /me/player/devices") {
+        let body = json!({"devices": [
+            {"id": "mac", "name": "Anacrusis", "type": "Computer", "is_active": true, "volume_percent": 100},
+            {"id": "soloist", "name": "Anacrusis Player", "type": "Speaker", "is_active": false, "volume_percent": 100},
+        ]});
+        return (200, body.to_string());
+    }
+    (204, String::new())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_song_goes_to_the_lossless_player_when_it_is_up_and_listed() {
+    use std::os::unix::fs::PermissionsExt;
+    let rig = rig("lossless-route", true, with_soloist);
+    let plan = plan(request("spotify:album:b1"), None).unwrap();
+    // Not set up: the built-in player keeps it.
+    assert!(!rig.engine.try_lossless(&plan).await);
+
+    let root = rig.dir.join("soloist");
+    std::fs::create_dir_all(root.join("bin")).unwrap();
+    std::fs::create_dir_all(root.join("data/credentials")).unwrap();
+    std::fs::write(root.join("data/credentials/api_key"), "k").unwrap();
+    let binary = root.join("bin/soloist");
+    std::fs::write(&binary, "#!/bin/sh\nsleep 30\n").unwrap();
+    std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+    rig.engine
+        .backup
+        .start(50, &rig.dir.join("soloist.log"))
+        .unwrap();
+
+    assert!(rig.engine.try_lossless(&plan).await);
+    let sent = lock(&rig.requests).clone();
+    assert!(
+        sent.iter()
+            .any(|r| r.starts_with("PUT /me/player/play?device_id=soloist")),
+        "{sent:?}"
+    );
+
+    // Switched off, it is left alone.
+    let off = SettingsPatch {
+        lossless: Some(false),
+        ..SettingsPatch::default()
+    };
+    rig.engine.update_settings(off).await.unwrap();
+    assert!(!rig.engine.try_lossless(&plan).await);
+    rig.engine.backup.stop();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn lossless_is_wanted_until_switched_off_and_is_remembered() {
+    let rig = rig("lossless", true, nothing);
+    assert!(rig.engine.settings().lossless);
+    let patch = SettingsPatch {
+        lossless: Some(false),
+        ..SettingsPatch::default()
+    };
+    assert!(!rig.engine.update_settings(patch).await.unwrap().lossless);
+    assert!(!store::load(&rig.dir.join("app-settings.json")).lossless);
 }
 
 #[tokio::test(flavor = "multi_thread")]

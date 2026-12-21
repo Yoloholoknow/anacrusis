@@ -116,7 +116,7 @@ export const viewName = oneOf<t.ViewName>(
 export const settings = obj<t.Settings>({
   volume: num, lastView: obj<t.LastView>({ view: viewName, uri: nullable(str) }), romanize: bool,
   lyricsOffsets: record(num), pinnedPlaylists: list(str), pinnedTracks: list(str),
-  levelling: bool, clientId: nullable(str), hasSpicyKey: bool,
+  levelling: bool, lossless: bool, clientId: nullable(str), hasSpicyKey: bool,
 });
 export const snapshot = obj<t.Snapshot>({
   auth: authStatus, connection: connectionStatus, playback: playbackState, queue, lyrics: lyricsState, settings,

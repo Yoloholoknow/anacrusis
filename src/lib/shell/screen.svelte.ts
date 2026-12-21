@@ -1,4 +1,4 @@
-// The window's full screen state, and the lyrics taking over all of it.
+// The window's full screen state, and the lyrics taking over the app window.
 import { backend, report } from '../app.svelte';
 
 const CANVAS_KEY = 'anacrusis.canvas';
@@ -12,47 +12,47 @@ const wantsCanvas = () => {
 
 export const screen = $state({ full: false, immersive: false, canvas: wantsCanvas() });
 
-/** The lyrics put the window into full screen, so leaving them takes it out. */
-let entered = false;
-/** The window has reported full screen since the lyrics took over. */
-let seen = false;
+/** The window went in or out of full screen: macOS leaves the page without keyboard focus. */
+let lastFull = false;
+
+/**
+ * macOS animates a full screen change for most of a second and drops the page's
+ * keyboard focus when it ends, so ask for it back a few times along the way.
+ */
+function refocus(): void {
+  for (const wait of [150, 500, 1100]) setTimeout(() => void backend.focusWindow().catch(() => undefined), wait);
+}
 
 function setFull(full: boolean): void {
   screen.full = full;
-  backend.setFullscreen(full).catch((error: unknown) => {
-    screen.full = !full;
-    report(error);
-  });
+  backend
+    .setFullscreen(full)
+    .then(refocus)
+    .catch((error: unknown) => {
+      screen.full = !full;
+      report(error);
+    });
 }
 
 export const toggleFullscreen = (): void => setFull(!screen.full);
 
+// Lyrics fill the app window only; the window's own full screen is a separate switch.
 export function enterImmersive(): void {
-  if (screen.immersive) return;
   screen.immersive = true;
-  entered = !screen.full;
-  seen = screen.full;
-  if (entered) setFull(true);
 }
 
 export function exitImmersive(): void {
-  if (!screen.immersive) return;
   screen.immersive = false;
-  if (entered) setFull(false);
-  entered = false;
 }
 
-/** The window changed size: macOS may have taken it out of full screen. */
+/** The window changed size: macOS may have moved it in or out of full screen. */
 export async function syncFullscreen(): Promise<void> {
   const full = await backend.isFullscreen().catch(() => screen.full);
   screen.full = full;
-  if (!screen.immersive) return;
-  // While the window is still animating in, it does not report full yet.
-  if (full) seen = true;
-  else if (seen) {
-    screen.immersive = false;
-    entered = false;
-  }
+  if (full === lastFull) return;
+  lastFull = full;
+  // The transition takes keyboard focus with it, whoever started it.
+  refocus();
 }
 
 export function toggleCanvas(): void {

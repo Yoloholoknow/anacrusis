@@ -11,6 +11,7 @@
     "tauri": "tauri",
     "app:build": "node scripts/bundle.mjs",
     "app:install": "node scripts/bundle.mjs --install",
+    "app:dmg": "node scripts/bundle.mjs && node scripts/dmg.mjs",
     "app:build:tauri": "tauri build --bundles app"
   },
   "dependencies": {

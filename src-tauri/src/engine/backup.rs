@@ -30,6 +30,17 @@ pub struct Backup {
     child: Mutex<Option<Child>>,
     /// Why it last stopped, if it stopped on its own.
     problem: Mutex<Option<String>>,
+    /// Where the running process writes its log, which says when its build expires.
+    log: Mutex<Option<PathBuf>>,
+}
+
+/// Days left on a build, from the line Soloist prints at start.
+const WARN_DAYS: u32 = 14;
+
+fn days_left(log: &str) -> Option<u32> {
+    let line = log.lines().find(|l| l.contains("client expires in"))?;
+    let rest = line.split("client expires in").nth(1)?;
+    rest.split_whitespace().next()?.parse().ok()
 }
 
 impl Backup {
@@ -39,7 +50,21 @@ impl Backup {
             dir,
             child: Mutex::default(),
             problem: Mutex::default(),
+            log: Mutex::default(),
         }
+    }
+
+    /// A heads-up while the build still works but is about to stop.
+    pub fn expiry_warning(&self) -> Option<String> {
+        let path = super::lock(&self.log).clone()?;
+        let days = days_left(&std::fs::read_to_string(path).ok()?)?;
+        (days <= WARN_DAYS).then(|| match days {
+            0 => "This Soloist build expires today. Press Update below to get a new one.".into(),
+            1 => "This Soloist build expires tomorrow. Press Update below to get a new one.".into(),
+            n => format!(
+                "This Soloist build expires in {n} days. Press Update below to get a new one."
+            ),
+        })
     }
 
     fn binary(&self) -> PathBuf {
@@ -85,7 +110,11 @@ impl Backup {
             installed: self.installed(),
             has_key: self.has_key(),
             running,
-            message: super::lock(&self.problem).clone(),
+            // Only the Web API's device list knows; the engine fills it in.
+            paired: false,
+            message: super::lock(&self.problem)
+                .clone()
+                .or_else(|| running.then(|| self.expiry_warning()).flatten()),
         }
     }
 
@@ -195,6 +224,7 @@ impl Backup {
             .spawn()
             .map_err(|e| failed(format!("Could not start Soloist: {e}")))?;
         *super::lock(&self.child) = Some(child);
+        *super::lock(&self.log) = Some(log.to_path_buf());
         *super::lock(&self.problem) = None;
         Ok(())
     }
@@ -308,6 +338,32 @@ mod tests {
         let status = backup.status();
         assert!(!status.running);
         assert!(status.message.unwrap().contains("expired"));
+        let _ = backup.remove();
+    }
+
+    #[test]
+    fn days_left_reads_the_start_up_line() {
+        let log = "soloist 2.0.0.40 build 1\n2026-12-20 22:59:41.422: client expires in 87 days\n";
+        assert_eq!(days_left(log), Some(87));
+        assert_eq!(days_left("nothing here"), None);
+    }
+
+    #[test]
+    fn a_build_close_to_expiry_warns_while_running() {
+        let backup = fake("warn", "echo 'client expires in 3 days'; sleep 30");
+        std::fs::create_dir_all(backup.data().join("credentials")).unwrap();
+        std::fs::write(backup.data().join("credentials/api_key"), "k").unwrap();
+        let log = backup.dir.join("log");
+        backup.start(50, &log).unwrap();
+        for _ in 0..100 {
+            if backup.expiry_warning().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let status = backup.status();
+        assert!(status.running);
+        assert!(status.message.unwrap().contains("3 days"));
         let _ = backup.remove();
     }
 

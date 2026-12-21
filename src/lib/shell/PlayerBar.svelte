@@ -1,7 +1,7 @@
 <!-- What is playing, transport over the seek bar, and the output controls. -->
 <script lang="ts">
   import { app, backend, navigate, positionAt, report } from '../app.svelte';
-  import { isLiked, muteTarget, nextRepeat, nextShuffle, openMenu, toggleLike, trackMenu, playUris } from '../actions';
+  import { choosePlaylist, isLiked, muteTarget, nextRepeat, nextShuffle, openMenu, toggleLike, trackMenu, playUris } from '../actions';
   import type { RepeatMode, ShuffleMode } from '../backend/types';
   import { clock } from '../format';
   import { toggleLyrics, togglePlay } from '../shortcuts';
@@ -90,6 +90,9 @@
       <button class={['icon', { on: isLiked(track) }]} aria-label={isLiked(track) ? 'Unlike' : 'Like'} aria-pressed={isLiked(track)} title={isLiked(track) ? 'Remove from Liked Songs' : 'Add to Liked Songs'} onclick={() => toggleLike(track)}>
         <Icon name={isLiked(track) ? 'heart-fill' : 'heart'} />
       </button>
+      <button class="icon" data-testid="add-to-playlist" aria-label="Add to playlist" aria-haspopup="menu" title="Add to playlist (A)" onclick={(e) => choosePlaylist(track, e.currentTarget)}>
+        <Icon name="plus" />
+      </button>
     {:else}
       <span class="nothing" data-testid="now-title">Nothing playing</span>
     {/if}
@@ -130,7 +133,7 @@
     <div class="volume">
       <Slider label="Volume" value={volume} max={100} step={5} preview={(v) => `${Math.round(v)}%`} input={slide} commit={setVolume} cancel={() => (dragVolume = null)} />
     </div>
-    <button class="icon" data-testid="fullscreen" aria-label={screen.full ? 'Exit full screen' : 'Full screen window'} aria-pressed={screen.full} title="{screen.full ? 'Exit full screen' : 'Full screen window'} (⌃⌘F)" onclick={toggleFullscreen}><Icon name={screen.full ? 'collapse' : 'expand'} /></button>
+    <button class="icon" data-testid="fullscreen" aria-label={screen.full ? 'Exit full screen' : 'Full screen window'} aria-pressed={screen.full} title="{screen.full ? 'Exit full screen' : 'Full screen window'} (⇧F)" onclick={toggleFullscreen}><Icon name={screen.full ? 'collapse' : 'expand'} /></button>
   </div>
 
   {#if devices}
