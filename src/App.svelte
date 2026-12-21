@@ -17,6 +17,7 @@
   import { shortcut, usedPointer } from './lib/shortcuts';
   import DialogBox from './lib/ui/DialogBox.svelte';
   import Menu from './lib/ui/Menu.svelte';
+  import QuickJump from './lib/ui/QuickJump.svelte';
   import Toasts from './lib/ui/Toasts.svelte';
   import Album from './lib/views/Album.svelte';
   import Artist from './lib/views/Artist.svelte';
@@ -117,6 +118,7 @@
   </div>
 {/if}
 <Menu />
+<QuickJump />
 <DialogBox />
 <Toasts />
 {#if app.snapshot && app.error}

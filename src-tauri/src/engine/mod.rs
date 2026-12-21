@@ -137,6 +137,8 @@ pub struct Engine {
     mixes: Mutex<std::collections::HashMap<String, Playlist>>,
     pub(crate) backup: Arc<backup::Backup>,
     handing_off: AtomicBool,
+    /// The user was told the lossless player is not being used, until it is.
+    lossless_told: AtomicBool,
     /// No polling before this, after Spotify rate limited us.
     quiet_until: Mutex<Instant>,
 }
@@ -191,6 +193,7 @@ impl Engine {
             mixes: Mutex::default(),
             backup: Arc::new(backup::Backup::new(soloist_dir)),
             handing_off: AtomicBool::new(false),
+            lossless_told: AtomicBool::new(false),
             quiet_until: Mutex::new(Instant::now()),
         })
     }
@@ -205,6 +208,7 @@ impl Engine {
     pub async fn run(self: Arc<Self>) {
         self.spawn_lyrics_reader();
         tokio::spawn(self.clone().tick());
+        self.start_lossless();
         let Some(control) = lock(&self.control_rx).take() else {
             return;
         };
@@ -367,6 +371,7 @@ impl Engine {
             pinned_playlists: sorted("playlists"),
             pinned_tracks: sorted("tracks"),
             levelling: stored.levelling,
+            lossless: stored.lossless,
             client_id: keys.client_id,
             has_spicy_key: keys.spicy,
         }

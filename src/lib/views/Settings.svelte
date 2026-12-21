@@ -9,17 +9,25 @@
   const shortcuts: [string, [string, string][]][] = [
     ['Playback', [
       ['Play or pause', 'Space'], ['Next / previous song', 'N / P or ⌘→ / ⌘←'],
-      ['Volume up / down', '+ / − or ⌘↑ / ⌘↓'], ['Mute', 'M'], ['Shuffle / repeat', 'S / R'],
+      ['Seek 5 s', '← / →'], ['Volume up / down', '+ / − or ↑ / ↓ or ⌘↑ / ⌘↓'],
+      ['Mute', 'M'], ['Shuffle / repeat', 'S / R'],
+      ['Like playing song', '⇧L'], ['Add playing song to a playlist', 'A'], ['New playlist', 'C'],
     ]],
     ['Go to', [
-      ['Search', '/ or ⌘K or ⌘F'], ['Settings', '⌘,'], ['Queue / now playing panel', 'Q / \\'],
+      ['Search', '/ or ⌘K or ⌘F'], ['Quick jump to a playlist or screen', '⌘P'], ['Liked Songs', 'L'],
+      ['Settings', '⌘,'], ['Queue / now playing panel', 'Q / \\'],
       ['Album / artist of this song', 'V / ⇧V'], ['Back / forward', '⌘[ / ⌘]'],
       ['Close or go back', 'Esc'], ['This list', '?'],
     ]],
-    ['Lyrics', [['Show lyrics', '⌘L'], ['Romanize', 'T'], ['Full screen lyrics', 'F']]],
+    ['Lyrics', [['Show lyrics', '⌘L'], ['Romanize', 'T'], ['Full screen lyrics', 'F'], ['Full screen window', '⇧F or ⌃⌘F']]],
     ['Song lists', [
       ['Play selected song', 'Enter'], ['Song actions', 'Right-click or ⇧F10'],
       ['Reorder in your playlist', 'Drag or ⌥↑ / ⌥↓'],
+      ['On the selected song: add to playlist / queue', 'A / Q'], ['Like it', '⇧L'],
+      ['Its album / artist', 'V / ⇧V'], ['Remove from this playlist', 'Delete'],
+    ]],
+    ['Open playlist or album', [
+      ['Pin / rename / delete the playlist', '⇧P / ⇧R / ⇧D'], ['Save the album', '⇧S'],
     ]],
   ];
   let keyboard = $state<HTMLElement>();
@@ -32,8 +40,16 @@
   });
   const romanize = () => backend.updateSettings({ romanize: !settings.romanize }).catch(report);
   const levelling = () => backend.updateSettings({ levelling: !settings.levelling }).catch(report);
+  const lossless = () => backend.updateSettings({ lossless: !settings.lossless }).catch(report);
 
   let backup = $state<BackupStatus | null>(null);
+  const lossHint = $derived(
+    !settings.lossless
+      ? 'Off: songs play in the built-in player (320 kbps).'
+      : backup?.paired
+        ? 'Songs play in the lossless player, and fall back to the built-in one if it is down.'
+        : 'On, but not set up yet, so songs play in the built-in player (320 kbps).',
+  );
   let key = $state('');
   let busy = $state('');
   const run = async (what: string, call: () => Promise<BackupStatus>) => {
@@ -48,6 +64,12 @@
     }
   };
   void run('', () => backend.getBackup());
+  // While it waits to be paired, notice the moment that happens.
+  $effect(() => {
+    if (!backup?.running || backup.paired) return;
+    const timer = setInterval(() => void run('', () => backend.getBackup()), 3000);
+    return () => clearInterval(timer);
+  });
   const saveKey = (event: SubmitEvent) => {
     event.preventDefault();
     void run('key', () => backend.setBackupKey(key));
@@ -79,7 +101,11 @@
         <span><strong>Volume levelling</strong><small>Turns loud songs down so they match quiet ones.</small></span>
         <input type="checkbox" role="switch" checked={settings.levelling} onchange={levelling} />
       </label>
-      <p class="note">Streams at 320 kbps, the highest Anacrusis can play.</p>
+      <label class="switch">
+        <span><strong>Lossless player first</strong><small>{lossHint}</small></span>
+        <input type="checkbox" role="switch" checked={settings.lossless} onchange={lossless} />
+      </label>
+      <p class="note">The built-in player streams at 320 kbps. For lossless, set up the lossless player below.</p>
     </section>
     <section>
       <h2>Lyrics</h2>
@@ -94,8 +120,8 @@
     </section>
     {#if backup}
       <section data-testid="backup">
-        <h2>Backup player</h2>
-        <p>If Spotify refuses Anacrusis a song's audio, playback moves to Spotify's own background player, Soloist. It needs Premium and your API key from <Link href="https://developer.spotify.com/dashboard/soloist">Spotify for Developers</Link>, and shows as <strong>Anacrusis Player</strong>.</p>
+        <h2>Lossless player</h2>
+        <p>Soloist is Spotify's own background player. It streams lossless FLAC and plays songs the built-in player is refused. It needs Premium and your API key from <Link href="https://developer.spotify.com/dashboard/soloist">Spotify for Developers</Link>, and shows in Spotify as <strong>Anacrusis Player</strong>. The built-in player, <strong>Anacrusis</strong>, stays as the fallback.</p>
         <ol class="steps">
           <li class={{ done: backup.installed }}>
             <span><strong>Download from Spotify</strong><small>About 11 MB. Anacrusis checks Spotify's signature before using it.</small></span>
@@ -111,17 +137,17 @@
               <button class="pill" disabled={!backup.installed || !key.trim() || busy !== ''}>Save</button>
             </form>
           </li>
-          <li class={{ done: backup.running }}>
-            <span><strong>Pair once</strong><small>Start it, then pick Anacrusis Player in the device list of a Spotify app on this network.</small></span>
+          <li class={{ done: backup.paired }}>
+            <span><strong>Pair once</strong><small>{backup.running && !backup.paired ? 'Waiting: open the Spotify app on this Mac, pick Anacrusis Player in its device list, and choose Lossless in Settings.' : 'Start it, then pick Anacrusis Player in the device list of a Spotify app on this network.'}</small></span>
             <button class="pill" disabled={!backup.installed || !backup.hasKey || backup.running || busy !== ''}
               onclick={() => run('start', () => backend.startBackup())}>
-              {backup.running ? 'Running' : 'Start'}
+              {backup.paired ? 'Paired' : backup.running ? 'Waiting' : 'Start'}
             </button>
           </li>
         </ol>
         {#if backup.message}<p class="problem" role="status">{backup.message}</p>{/if}
         {#if backup.installed || backup.hasKey}
-          <button class="link" disabled={busy !== ''} onclick={() => run('remove', () => backend.removeBackup())}>Remove backup player</button>
+          <button class="link" disabled={busy !== ''} onclick={() => run('remove', () => backend.removeBackup())}>Remove lossless player</button>
         {/if}
       </section>
     {/if}

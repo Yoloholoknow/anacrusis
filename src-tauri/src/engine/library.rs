@@ -745,7 +745,13 @@ impl Engine {
                 s.levelling = levelling;
                 anacrusis_core::player::set_levelling(levelling);
             }
+            if let Some(lossless) = patch.lossless {
+                s.lossless = lossless;
+            }
         });
+        if patch.lossless == Some(true) {
+            self.start_lossless();
+        }
         match patch.volume {
             // Not an error while offline or signed out: it is remembered.
             Some(volume) => {

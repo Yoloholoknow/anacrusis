@@ -678,6 +678,59 @@ def regressions(app):
     expect(page.get_by_text("9,999 songs")).to_be_visible()
 
 
+def song_keys(app):
+    """Keys that act on songs and playlists, and the button beside the heart."""
+    expect, page = app.expect, app.open(view="home", t=10000)
+    menu = page.get_by_test_id("menu")
+    toast = page.get_by_test_id("toast").last
+    # The player bar has a way into playlists, not only into Liked Songs.
+    page.get_by_test_id("add-to-playlist").click()
+    expect(menu.get_by_role("menuitem", name="New playlist…")).to_be_visible()
+    expect(menu.get_by_role("menuitem").nth(1)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    page.keyboard.press("a")
+    expect(menu.get_by_role("menuitem", name="New playlist…")).to_be_visible()
+    page.wait_for_timeout(300)
+    app.shot("add-to-playlist")
+    menu.get_by_role("menuitem").nth(1).click()
+    expect(toast).to_contain_text("Added to")
+    page.keyboard.press("Shift+L")
+    expect(toast).to_contain_text("Liked Songs")
+    # Seek and volume with nothing focused.
+    seek = page.get_by_role("slider", name="Seek")
+    before = int(seek.get_attribute("aria-valuenow"))
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(300)
+    assert int(seek.get_attribute("aria-valuenow")) >= before + 4000, "→ seeks forward"
+    volume = page.get_by_role("slider", name="Volume")
+    level = int(volume.get_attribute("aria-valuenow"))
+    page.keyboard.press("ArrowDown")
+    expect(volume).to_have_attribute("aria-valuenow", str(level - 5))
+    # Quick jump.
+    page.keyboard.press("Meta+p")
+    box = page.get_by_test_id("quick-jump")
+    expect(box).to_be_visible()
+    page.wait_for_timeout(300)
+    app.shot("quick-jump")
+    box.get_by_role("combobox").fill("sett")
+    page.keyboard.press("Enter")
+    expect(page.get_by_test_id("view-settings")).to_be_visible()
+    expect(box).to_have_count(0)
+    page.keyboard.press("Meta+p")
+    expect(box).to_be_visible()
+    page.keyboard.press("Meta+p")
+    expect(box).to_have_count(0)
+    page.keyboard.press("l")
+    expect(page.get_by_test_id("view-liked")).to_be_visible()
+    # On the selected song: A adds it to a playlist.
+    page.get_by_test_id("tracks").get_by_role("listbox").focus()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("a")
+    expect(menu.get_by_role("menuitem", name="New playlist…")).to_be_visible()
+    page.keyboard.press("Escape")
+
+
 def run(app):
     every_view(app)
     navigation(app)
@@ -689,6 +742,7 @@ def run(app):
     queue_and_devices(app)
     keyboard(app)
     letters(app)
+    song_keys(app)
     links(app)
     states(app)
     regressions(app)

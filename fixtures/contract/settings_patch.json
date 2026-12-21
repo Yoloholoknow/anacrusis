@@ -9,6 +9,9 @@
     "levelling": true
   },
   {
+    "lossless": false
+  },
+  {
     "lastView": {
       "view": "home",
       "uri": null

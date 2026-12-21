@@ -62,6 +62,7 @@ export function createMockBackend(params: Params): MockBackend {
     pinnedPlaylists: empty ? [] : ['spotify:playlist:p0'],
     pinnedTracks: [],
     levelling: false,
+    lossless: true,
     clientId: scenario === 'noClientId' ? null : '0123456789abcdef0123456789abcdef',
     hasSpicyKey: false,
   };
@@ -72,7 +73,7 @@ export function createMockBackend(params: Params): MockBackend {
   let current: Track | null = null;
   let upcoming: Track[] = [];
   let fullscreen = false;
-  const backup = { installed: false, hasKey: false, running: false, message: null as string | null };
+  const backup = { installed: false, hasKey: false, running: false, paired: false, message: null as string | null };
   let queued = 0; // how many leading `upcoming` entries the user queued
   let history: Track[] = [];
   let contextTrack: Uri | null = null; // where `context` resumes after queued tracks
@@ -500,6 +501,7 @@ export function createMockBackend(params: Params): MockBackend {
     getCanvas: () => reply(() => (params.clip ? { url: params.clip, video: !params.clip.endsWith('.jpg') } : null)),
     setFullscreen: (full) => reply(() => void (fullscreen = full)),
     isFullscreen: () => reply(() => fullscreen),
+    focusWindow: () => reply(() => undefined),
 
     getSettings: () => reply(() => settings),
     setClientId: (id) =>

@@ -1,6 +1,7 @@
 // The real backend: every method is a Tauri command, every event a Tauri event.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Backend, BackendError, BackendEvents } from './types';
 
@@ -110,6 +111,13 @@ export function createTauriBackend(): Backend {
 
     setFullscreen: (full) => onWindow((w) => w.setFullscreen(full)),
     isFullscreen: () => onWindow((w) => w.isFullscreen()),
+    // Full screen changes leave the window without a first responder for the page:
+    // the window must be key again, and the web view must take the keyboard back.
+    focusWindow: () =>
+      onWindow(async (w) => {
+        await w.setFocus();
+        await getCurrentWebview().setFocus();
+      }),
 
     getSettings: () => call('get_settings'),
     updateSettings: (patch) =>

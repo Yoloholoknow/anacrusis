@@ -52,7 +52,8 @@ fn settings_patches_parse_with_omitted_fields() {
     let patches: Vec<SettingsPatch> = serde_json::from_value(fixture("settings_patch")).unwrap();
     assert_eq!(patches[0].volume, Some(10));
     assert_eq!(patches[2].levelling, Some(true));
-    assert_eq!(patches[4], SettingsPatch::default());
+    assert_eq!(patches[3].lossless, Some(false));
+    assert_eq!(patches[5], SettingsPatch::default());
 }
 
 fn snake(name: &str) -> String {

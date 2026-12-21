@@ -33,10 +33,16 @@ you to sign in again, that is the other having renewed the shared library login.
 |--------|------|
 | Play or pause | `Space` |
 | Next / previous song | `N` / `P`, or `⌘→` / `⌘←` |
-| Volume up / down | `+` / `-`, or `⌘↑` / `⌘↓` |
+| Seek 5 s | `←` / `→` |
+| Volume up / down | `+` / `-`, `↑` / `↓`, or `⌘↑` / `⌘↓` |
 | Mute | `M` |
 | Cycle shuffle / repeat | `S` / `R` |
+| Like the playing song | `⇧L` |
+| Add the playing song to a playlist | `A` |
+| New playlist | `C` |
 | Search | `/`, `⌘K` or `⌘F` |
+| Quick jump to a playlist or screen | `⌘P` (again, or `Esc`, closes) |
+| Liked Songs | `L` |
 | Settings | `⌘,` |
 | Queue / now playing panel | `Q` / `\` |
 | Album / artist of the playing song | `V` / `⇧V` |
@@ -46,12 +52,21 @@ you to sign in again, that is the other having renewed the shared library login.
 | Lyrics | `⌘L` |
 | Romanize lyrics | `T` |
 | Full screen lyrics (in the lyrics view) | `F` |
-| Full screen window | `⌃⌘F` |
+| Full screen window | `⇧F` or `⌃⌘F` |
 | Play selected song | `Enter` |
 | Song actions | right-click or `⇧F10` |
+| On the selected song: add to playlist / queue | `A` / `Q` |
+| On the selected song: like, album, artist | `⇧L`, `V`, `⇧V` |
+| Remove the selected song from your playlist | `Delete` |
 | Reorder in your playlist | drag, or `⌥↑` / `⌥↓` |
+| Open playlist: pin / rename / delete | `⇧P` / `⇧R` / `⇧D` |
+| Open album: save | `⇧S` |
 | Lyrics view: seek 5 s | `←` / `→` |
 | Lyrics view: browse lines | `↑` / `↓` |
+
+The arrow keys seek and change the volume unless a list, slider or field has
+focus, where they do their usual job. The keys spot-tui had
+for following an artist (`⇧F`) and for a device list are not bound.
 
 Single keys do nothing while you are typing in a field.
 
@@ -60,10 +75,10 @@ In the lyrics view, click a line to jump to it.
 ## Lyrics, queue and full screen
 
 - Lyrics open inside the window, between the sidebars. **Full screen lyrics**
-  (or `F`) hides everything else and fills the display; the controls fade until
-  the pointer moves.
+  (or `F`) hides everything else and fills the app window; the controls fade
+  until the pointer moves.
 - The button at the right end of the player bar puts the window itself in full
-  screen.
+  screen (`⇧F`).
 - Behind the words, the cover's colours drift. Songs with a Spotify Canvas play
   it there instead; the **Canvas** button turns that off.
 - The queue is a tab of the right-hand panel. In narrow windows it slides over
@@ -108,17 +123,19 @@ remembered per song.
 
 ## Audio quality
 
-The stream is Ogg Vorbis at 320 kbps. Spotify's lossless tier is not available
-to librespot
-([librespot#1580](https://github.com/librespot-org/librespot/issues/1580)), so
-librespot cannot play it. Two routes may, both outside Anacrusis's own player:
+Anacrusis has two players:
 
-- The official Spotify app, with lossless turned on in its settings. Pick it in
-  Devices and control it from here.
-- Soloist (the backup player below). Spotify's [launch
-  post](https://community.spotify.com/t5/Spotify-for-Developers/Spotify-Soloist-a-new-terminal-based-player-for-headless-and-DIY/td-p/7529090)
-  says lossless works; users there report having to choose it in another Spotify
-  app's device menu, and some never saw it take effect. Not yet confirmed here.
+- **Anacrusis** is built in (librespot). Ogg Vorbis at 320 kbps. Spotify's
+  lossless tier is not available to it
+  ([librespot#1580](https://github.com/librespot-org/librespot/issues/1580)).
+- **Anacrusis Player** is Spotify's own background player, Soloist (set up under
+  *Lossless player* below). With it, lossless FLAC works: a paired Soloist cached
+  a 2:51 song as a 29 MB file, about 1.4 Mbit/s, where 320 kbps would be 7 MB.
+  Spotify's community post says the quality is chosen in the Spotify app's
+  Connect device menu; set Streaming quality to Lossless there.
+
+When Soloist is set up and paired, songs you play in Anacrusis go to it. When it
+is not, or Spotify refuses the request, they play in the built-in player.
 
 **Volume levelling** (Settings > Playback, off by default) turns loud songs down
 so they match quiet ones. It takes effect at once.
@@ -135,29 +152,33 @@ No API lists your mixes, so Home's **Mixes** shelf collects them: any played on
 this device or seen playing on another while Anacrusis is open, any in your
 recently played, and any saved to your library.
 
-## Backup player
+## Lossless player
 
-**Optional, and only partly tested:** downloading, saving a key and starting it
-work; pairing and the hand-off after a failed song have not been tried. Nothing
-depends on it: without it, a song librespot is refused just fails.
-
-librespot can be refused a track's audio key
-([librespot#1649](https://github.com/librespot-org/librespot/issues/1649)).
-Settings > Backup player sets up Spotify's
+Settings > Lossless player sets up Spotify's
 [Soloist](https://developer.spotify.com/documentation/soloist) as a second
-device, **Anacrusis Player**:
+device, **Anacrusis Player**. It needs Premium. It also covers a gap in the
+built-in player: librespot can be refused a track's audio key
+([librespot#1649](https://github.com/librespot-org/librespot/issues/1649)), and
+then the song moves to Soloist.
 
 1. **Download.** From Spotify's servers; Anacrusis checks Spotify's code signature.
 2. **API key.** Your own, from
-   <https://developer.spotify.com/dashboard/soloist> (needs Premium). Soloist
-   stores it.
-3. **Pair once.** Start it and pick Anacrusis Player in a Spotify app on the same
-   network.
+   <https://developer.spotify.com/dashboard/soloist>. Soloist stores it.
+3. **Pair once.** Start it, open a Spotify app on the same network (on this Mac,
+   Spotify needs Local Network access in System Settings > Privacy & Security),
+   and pick Anacrusis Player. Then choose Lossless in that app's Settings >
+   Audio quality.
 
-When a track fails in Anacrusis, playback moves to Anacrusis Player. It runs only after it
-has been needed or started by hand. Lyrics there follow the Web API's position,
-which is less precise. Builds expire 90 days after they are made; **Update**
-fetches the current one. Signing out removes it.
+After that Anacrusis starts Soloist when it opens (about 80 MB of memory) and
+plays through it. **Play through it by default** turns that off. Mixes and other
+playlists Spotify makes are sent to it too; if Spotify refuses one, it plays in
+the built-in player and says so.
+
+What changes on Soloist: volume levelling does not apply, and lyrics follow the
+Web API's position, which is less precise than the built-in player's. Builds
+expire about 90 days after they are made; **Update** fetches the current one,
+and until then songs play in the built-in player. Signing out does not remove
+it; **Remove lossless player** does.
 
 ## Logs
 

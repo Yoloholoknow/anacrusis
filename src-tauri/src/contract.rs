@@ -181,6 +181,8 @@ dto! {
         pinned_playlists: Vec<String>,
         pinned_tracks: Vec<String>,
         levelling: bool,
+        /// Play through the lossless player when it is paired, else built in.
+        lossless: bool,
         /// Public, unlike the keys, which are never sent to the UI.
         client_id: Option<String>,
         has_spicy_key: bool,
@@ -191,6 +193,7 @@ dto! {
         last_view: Option<LastView>,
         romanize: Option<bool>,
         levelling: Option<bool>,
+        lossless: Option<bool>,
     }
     struct Snapshot {
         auth: AuthStatus,
@@ -203,7 +206,7 @@ dto! {
     /// The looping clip behind a track's lyrics; `video` is false for a still.
     struct Canvas { url: String, video: bool, }
     /// The backup player (Spotify Soloist); `message` says why it is not up.
-    struct BackupStatus { installed: bool, has_key: bool, running: bool, message: Option<String>, }
+    struct BackupStatus { installed: bool, has_key: bool, running: bool, paired: bool, message: Option<String>, }
     struct LibraryChange { kind: LibraryKind, uri: Option<String>, }
     struct BackendError { code: ErrorCode, message: String, }
 }

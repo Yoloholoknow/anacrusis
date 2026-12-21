@@ -63,6 +63,7 @@ export const app = $state({
   searchFocus: 0,
   /** Bumped to ask Settings to show its list of keys. */
   keysFocus: 0,
+  quickJump: false,
   menu: null as { x: number; y: number; items: MenuItem[] } | null,
   dialog: null as Dialog | null,
   toasts: [] as Toast[],
