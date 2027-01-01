@@ -169,10 +169,16 @@ impl Engine {
             matches!(model.lyrics.lyrics, Lyrics::Error { .. })
         };
         self.set_connection(ConnectionState::Online, None);
-        // Reclaim what was last active here; a no-op when already active.
-        if let Err(e) = spirc.transfer(None) {
-            log::warn!("transfer(None) failed: {e}");
-        }
+        // Bring back the last song, but only if no device holds playback: a
+        // reconnect must never pull it off a phone or a speaker.
+        let (engine, claim) = (self.clone(), spirc.clone());
+        tokio::spawn(async move {
+            if engine.nobody_holds_playback().await
+                && let Err(e) = claim.transfer(None)
+            {
+                log::warn!("transfer(None) failed: {e}");
+            }
+        });
         if lyrics_waiting {
             let generation = lock(&self.model).restart_lyrics();
             if let Some(generation) = generation {
@@ -232,6 +238,13 @@ impl Engine {
         if let Some(done) = stopped {
             let _ = done.send(());
         }
+    }
+
+    /// Whether Spotify reports no active device. Unknown counts as held.
+    pub(crate) async fn nobody_holds_playback(self: &Arc<Self>) -> bool {
+        self.blocking(|engine| Ok(engine.web.get("/me/player", &[])?.is_null()))
+            .await
+            .unwrap_or(false)
     }
 
     pub(crate) fn player_event(self: &Arc<Self>, event: &PlayerEvent) {
