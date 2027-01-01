@@ -494,3 +494,18 @@ async fn levelling_is_off_until_switched_on_and_is_remembered() {
     assert!(rig.engine.update_settings(patch).await.unwrap().levelling);
     assert!(store::load(&rig.dir.join("app-settings.json")).levelling);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_session_claims_playback_only_when_no_device_holds_it() {
+    let idle = rig("claim-idle", true, |_| (204, String::new()));
+    assert!(idle.engine.nobody_holds_playback().await);
+
+    let phone = rig("claim-phone", true, |_| {
+        let body = json!({"is_playing": false, "device": {"id": "phone", "is_active": true}});
+        (200, body.to_string())
+    });
+    assert!(!phone.engine.nobody_holds_playback().await);
+
+    let down = rig("claim-down", true, |_| (500, String::new()));
+    assert!(!down.engine.nobody_holds_playback().await);
+}
