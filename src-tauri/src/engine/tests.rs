@@ -57,6 +57,14 @@ fn rig(name: &str, signed_in: bool, answer: fn(&str) -> (u16, String)) -> Rig {
 }
 
 impl Rig {
+    /// How often another device was asked what it is doing.
+    fn asked(&self) -> usize {
+        lock(&self.requests)
+            .iter()
+            .filter(|r| r.starts_with("GET /me/player?"))
+            .count()
+    }
+
     fn last(&self, event: &str) -> Option<Value> {
         lock(&self.events)
             .iter()
@@ -240,10 +248,34 @@ async fn a_rate_limit_silences_background_requests() {
 #[test]
 fn polling_is_slow_when_idle_and_quick_as_a_song_ends() {
     let secs = std::time::Duration::from_secs;
-    assert_eq!(poll_wait(None), secs(60));
-    assert_eq!(poll_wait(Some(secs(200))), secs(10));
-    assert_eq!(poll_wait(Some(secs(3))), secs(4));
-    assert_eq!(poll_wait(Some(secs(0))), secs(2));
+    assert_eq!(poll_wait(None, false), secs(60));
+    assert_eq!(poll_wait(Some(secs(200)), false), secs(10));
+    assert_eq!(poll_wait(Some(secs(3)), false), secs(4));
+    assert_eq!(poll_wait(Some(secs(0)), false), secs(2));
+    assert_eq!(poll_wait(Some(secs(200)), true), secs(60));
+    assert_eq!(poll_wait(Some(secs(3)), true), secs(4));
+}
+
+#[tokio::test]
+async fn a_burst_of_connect_updates_asks_once() {
+    let rig = rig("push", true, spotify);
+    for _ in 0..5 {
+        rig.engine.connect_changed(None);
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+    assert_eq!(rig.asked(), 1);
+    assert_eq!(rig.last(event::PLAYBACK).unwrap()["device"]["id"], "phone");
+}
+
+#[tokio::test]
+async fn an_answer_behind_connect_is_asked_for_again() {
+    let rig = rig("lag", true, spotify);
+    rig.engine.connect_changed(Some(super::push::Hint {
+        uri: "spotify:track:newer".into(),
+        playing: true,
+    }));
+    tokio::time::sleep(std::time::Duration::from_millis(4500)).await;
+    assert_eq!(rig.asked(), 2);
 }
 
 #[tokio::test]

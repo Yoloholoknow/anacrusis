@@ -78,6 +78,7 @@ dependencies = [
  "anacrusis-core",
  "chrono",
  "env_logger",
+ "futures-util",
  "http",
  "librespot-connect",
  "librespot-core",

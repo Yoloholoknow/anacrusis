@@ -15,6 +15,7 @@ pub mod logging;
 pub mod lyrics;
 pub mod map;
 pub mod model;
+mod push;
 pub mod session;
 pub mod signin;
 pub mod store;
@@ -47,7 +48,8 @@ const LYRICS_DEBOUNCE: Duration = Duration::from_millis(250);
 /// How long Spotify takes to say what this device is now playing from.
 const CONTEXT_DELAY: Duration = Duration::from_secs(2);
 /// How often another device is asked what it is doing while it plays, and when
-/// nothing does. Every request counts against Spotify's quota.
+/// nothing does. Every request counts against Spotify's quota, so once Connect
+/// has shown it pushes changes (see `push`), the timer is only a safety net.
 const POLL_PLAYING: Duration = Duration::from_secs(10);
 const POLL_IDLE: Duration = Duration::from_secs(60);
 /// How often, in seconds, the queue is refetched while something plays. A track
@@ -56,9 +58,10 @@ const QUEUE_EVERY: u64 = 60;
 
 /// The pause before asking again. `left` is what remains of the song another
 /// device is playing, if one is: its end is worth asking about at once.
-fn poll_wait(left: Option<Duration>) -> Duration {
+fn poll_wait(left: Option<Duration>, pushed: bool) -> Duration {
+    let longest = if pushed { POLL_IDLE } else { POLL_PLAYING };
     match left {
-        Some(left) => (left + Duration::from_secs(1)).clamp(Duration::from_secs(2), POLL_PLAYING),
+        Some(left) => (left + Duration::from_secs(1)).clamp(Duration::from_secs(2), longest),
         None => POLL_IDLE,
     }
 }
@@ -153,6 +156,12 @@ pub struct Engine {
     lossless_told: AtomicBool,
     /// When another device was last asked what it is doing.
     polled_at: Mutex<Option<Instant>>,
+    /// This session has pushed a change, so the timer can stay slow.
+    pushed: AtomicBool,
+    /// A request for a pushed change is on its way.
+    push_pending: AtomicBool,
+    /// The latest pushed change.
+    hint: Mutex<Option<push::Hint>>,
 }
 
 impl Engine {
@@ -207,6 +216,9 @@ impl Engine {
             handing_off: AtomicBool::new(false),
             lossless_told: AtomicBool::new(false),
             polled_at: Mutex::default(),
+            pushed: AtomicBool::new(false),
+            push_pending: AtomicBool::new(false),
+            hint: Mutex::default(),
         })
     }
 
@@ -722,7 +734,8 @@ impl Engine {
                 .filter(|_| model.remote && position.playing)
                 .map(|t| Duration::from_millis(t.duration_ms.saturating_sub(position.position_ms)))
         };
-        lock(&self.polled_at).is_none_or(|at| at.elapsed() >= poll_wait(left))
+        lock(&self.polled_at)
+            .is_none_or(|at| at.elapsed() >= poll_wait(left, self.pushed.load(Ordering::SeqCst)))
     }
 
     /// The signed-in account, fetched once. Blocking.
