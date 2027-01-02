@@ -7,6 +7,7 @@ use crate::contract::*;
 use anacrusis_core::media::MediaCommand;
 use anacrusis_core::paths;
 use anacrusis_core::player::{self, ConnectError, Connection};
+use futures_util::StreamExt;
 use librespot_metadata::audio::{AudioItem, UniqueFields};
 use librespot_playback::player::PlayerEvent;
 use std::sync::Arc;
@@ -195,6 +196,7 @@ impl Engine {
         {}
 
         let mut media = tokio::time::interval(Duration::from_millis(200));
+        let mut changes = super::push::updates(&conn.session);
         let stopped = loop {
             tokio::select! {
                 event = conn.events.recv() => match event {
@@ -204,6 +206,7 @@ impl Engine {
                     }
                     None => break None,
                 },
+                Some(hint) = changes.next() => self.connect_changed(hint),
                 _ = &mut conn.task => break None,
                 _ = media.tick() => {
                     self.media_commands();
@@ -221,6 +224,8 @@ impl Engine {
         };
 
         *lock(&self.live) = None;
+        self.pushed
+            .store(false, std::sync::atomic::Ordering::SeqCst);
         let _ = spirc.shutdown();
         // Let Spirc pause and remove the device before the session goes.
         if !conn.task.is_finished()

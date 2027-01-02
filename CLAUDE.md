@@ -17,5 +17,6 @@ macOS Spotify client: Tauri 2 + Svelte 5 UI over a Rust engine.
 ## Conventions
 - A command is added in `contract.rs`, `commands.rs`, `lib.rs`, `types.ts`, `tauri.ts`, `mock.ts` and `fixtures/contract/commands.json`
 - `[patch.crates-io]` in Cargo.toml must survive `cargo add/remove`; see docs/VENDORING.md
+- `engine/push.rs`: Connect updates trigger the Web API look at other devices; keep the timer slow, Spotify's quota is small
 - `engine/internal.rs` holds everything read through librespot's unofficial endpoints
 - `migrate.rs` copies settings and logins from spot-tui's folders once
