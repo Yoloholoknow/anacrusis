@@ -228,6 +228,25 @@ async fn another_device_is_followed_and_controlled_through_the_web_api() {
 }
 
 #[tokio::test]
+async fn a_rate_limit_silences_background_requests() {
+    let rig = rig("limited", true, |_| (429, String::new()));
+    rig.engine.poll_remote().await;
+    rig.engine.refresh_queue();
+    tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
+    let requests = lock(&rig.requests).clone();
+    assert_eq!(requests.len(), 1, "{requests:?}");
+}
+
+#[test]
+fn polling_is_slow_when_idle_and_quick_as_a_song_ends() {
+    let secs = std::time::Duration::from_secs;
+    assert_eq!(poll_wait(None), secs(60));
+    assert_eq!(poll_wait(Some(secs(200))), secs(10));
+    assert_eq!(poll_wait(Some(secs(3))), secs(4));
+    assert_eq!(poll_wait(Some(secs(0))), secs(2));
+}
+
+#[tokio::test]
 async fn liked_tracks_arrive_marked_liked_and_dated() {
     let rig = rig("liked", true, spotify);
     let page = rig.engine.get_liked_tracks(0, 50).await.unwrap();

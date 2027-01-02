@@ -8,12 +8,19 @@ use rspotify::Token;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 pub const API: &str = "https://api.spotify.com/v1";
 /// Larger than `http::MAX_BODY_BYTES`: a page of 100 full tracks is big.
 const MAX_BODY: u64 = 8 * 1024 * 1024;
 /// The longest `Retry-After` worth waiting out inside a request.
 const MAX_WAIT_SECS: u64 = 3;
+
+/// How long to leave Spotify alone after a 429: as long as it asks, within an
+/// hour so one odd header cannot silence the app for the day.
+fn cooldown(retry_after: Option<u64>) -> Duration {
+    Duration::from_secs(retry_after.unwrap_or(30).clamp(1, 3600))
+}
 
 type Refresh = Box<dyn Fn(&str) -> Result<Token, String> + Send + Sync>;
 
@@ -226,6 +233,7 @@ pub struct Web {
     agent: ureq::Agent,
     pub base: String,
     pub tokens: Tokens,
+    cooling_until: Mutex<Option<Instant>>,
 }
 
 impl Web {
@@ -234,7 +242,14 @@ impl Web {
             agent: http::agent(),
             base: base.into(),
             tokens,
+            cooling_until: Mutex::new(None),
         }
+    }
+
+    /// Whether Spotify asked for quiet. Background requests must wait; what the
+    /// user asks for is still tried.
+    pub fn cooling(&self) -> bool {
+        super::lock(&self.cooling_until).is_some_and(|until| Instant::now() < until)
     }
 
     /// One request. An empty answer (204) is `Null`. A 401 is retried once
@@ -288,11 +303,20 @@ impl Web {
                     }
                     if !retried && status == 429 && wait.is_some_and(|w| w <= MAX_WAIT_SECS) {
                         retried = true;
-                        std::thread::sleep(std::time::Duration::from_secs(wait.unwrap_or(1)));
+                        std::thread::sleep(Duration::from_secs(wait.unwrap_or(1)));
                         continue;
                     }
                     let body = response.into_string().unwrap_or_default();
-                    log::warn!("{method} {path}: HTTP {status}");
+                    if status == 429 {
+                        let quiet = cooldown(wait);
+                        *super::lock(&self.cooling_until) = Some(Instant::now() + quiet);
+                        log::warn!(
+                            "{method} {path}: HTTP 429, Retry-After {wait:?}, quiet for {}s",
+                            quiet.as_secs()
+                        );
+                    } else {
+                        log::warn!("{method} {path}: HTTP {status}");
+                    }
                     return Err(status_error(status, &body));
                 }
                 Err(e) => {
@@ -509,6 +533,14 @@ pub(crate) mod tests {
         assert_eq!(seen.lock().unwrap().len(), 3);
         let _ = std::fs::remove_file(path);
     }
+    #[test]
+    fn a_429_asks_for_as_long_as_spotify_says_within_reason() {
+        assert_eq!(cooldown(Some(120)).as_secs(), 120);
+        assert_eq!(cooldown(None).as_secs(), 30);
+        assert_eq!(cooldown(Some(0)).as_secs(), 1);
+        assert_eq!(cooldown(Some(86_400)).as_secs(), 3600);
+    }
+
     #[test]
     fn a_token_refused_before_it_expires_is_refreshed() {
         let calls = Arc::new(AtomicUsize::new(0));

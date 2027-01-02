@@ -46,10 +46,22 @@ pub const DEVICE_NAME: &str = "Anacrusis";
 const LYRICS_DEBOUNCE: Duration = Duration::from_millis(250);
 /// How long Spotify takes to say what this device is now playing from.
 const CONTEXT_DELAY: Duration = Duration::from_secs(2);
-/// How often another device is asked what it is doing.
-const POLL_EVERY: u64 = 4;
-/// How often the queue is refetched while something plays.
-const QUEUE_EVERY: u64 = 15;
+/// How often another device is asked what it is doing while it plays, and when
+/// nothing does. Every request counts against Spotify's quota.
+const POLL_PLAYING: Duration = Duration::from_secs(10);
+const POLL_IDLE: Duration = Duration::from_secs(60);
+/// How often, in seconds, the queue is refetched while something plays. A track
+/// change refetches it anyway; this catches edits made elsewhere.
+const QUEUE_EVERY: u64 = 60;
+
+/// The pause before asking again. `left` is what remains of the song another
+/// device is playing, if one is: its end is worth asking about at once.
+fn poll_wait(left: Option<Duration>) -> Duration {
+    match left {
+        Some(left) => (left + Duration::from_secs(1)).clamp(Duration::from_secs(2), POLL_PLAYING),
+        None => POLL_IDLE,
+    }
+}
 
 pub type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
 
@@ -139,8 +151,8 @@ pub struct Engine {
     handing_off: AtomicBool,
     /// The user was told the lossless player is not being used, until it is.
     lossless_told: AtomicBool,
-    /// No polling before this, after Spotify rate limited us.
-    quiet_until: Mutex<Instant>,
+    /// When another device was last asked what it is doing.
+    polled_at: Mutex<Option<Instant>>,
 }
 
 impl Engine {
@@ -194,7 +206,7 @@ impl Engine {
             backup: Arc::new(backup::Backup::new(soloist_dir)),
             handing_off: AtomicBool::new(false),
             lossless_told: AtomicBool::new(false),
-            quiet_until: Mutex::new(Instant::now()),
+            polled_at: Mutex::default(),
         })
     }
 
@@ -466,7 +478,7 @@ impl Engine {
                         .as_ref()
                         .is_some_and(|t| t.uri == track)
             };
-            if !ours || Instant::now() < *lock(&engine.quiet_until) {
+            if !ours || engine.web.cooling() {
                 return;
             }
             let web = engine.web.clone();
@@ -626,6 +638,7 @@ impl Engine {
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(700)).await;
             if engine.queue_request.load(Ordering::SeqCst) != request
+                || engine.web.cooling()
                 || lock(&engine.model).auth.state != AuthState::SignedIn
             {
                 return;
@@ -680,10 +693,10 @@ impl Engine {
             }
             self.check_login();
             let signed_in = signed_in && lock(&self.model).auth.state == AuthState::SignedIn;
-            if !signed_in || Instant::now() < *lock(&self.quiet_until) {
+            if !signed_in || self.web.cooling() {
                 continue;
             }
-            if !playing_here && ticks % POLL_EVERY == 1 {
+            if !playing_here && self.poll_due() {
                 let engine = self.clone();
                 tokio::spawn(async move { engine.poll_remote().await });
             }
@@ -695,6 +708,21 @@ impl Engine {
                 tokio::task::spawn_blocking(move || engine.load_user());
             }
         }
+    }
+
+    /// Whether it is time to ask about other devices again.
+    fn poll_due(&self) -> bool {
+        let left = {
+            let model = lock(&self.model);
+            let position = model.position_at(unix_ms());
+            model
+                .playback
+                .track
+                .as_ref()
+                .filter(|_| model.remote && position.playing)
+                .map(|t| Duration::from_millis(t.duration_ms.saturating_sub(position.position_ms)))
+        };
+        lock(&self.polled_at).is_none_or(|at| at.elapsed() >= poll_wait(left))
     }
 
     /// The signed-in account, fetched once. Blocking.
@@ -727,6 +755,7 @@ impl Engine {
                 model.this_device.as_ref().map(|d| d.id.clone()),
             )
         };
+        *lock(&self.polled_at) = Some(Instant::now());
         let web = self.web.clone();
         let answer = tokio::task::spawn_blocking(move || {
             web.get("/me/player", &[("additional_types", "episode")])
@@ -743,9 +772,6 @@ impl Engine {
                 self.apply(effects);
             }
             Ok(Err(e)) => match e.code {
-                ErrorCode::RateLimited => {
-                    *lock(&self.quiet_until) = Instant::now() + Duration::from_secs(30);
-                }
                 ErrorCode::NotSignedIn => self.check_login(),
                 _ => log::debug!("poll failed: {}", e.message),
             },
